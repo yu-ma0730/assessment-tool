@@ -35,12 +35,20 @@ textarea::placeholder,input::placeholder{color:var(--muted);font-size:0.8rem;}
 .btn:active{transform:scale(0.97);}
 .btn-primary{background:var(--primary);color:#fff;}
 .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-save{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;font-size:0.85rem;padding:10px;}
+.btn-clear-profile{background:#fff5f5;color:#dc2626;border:1px solid #fecaca;font-size:0.85rem;padding:10px;}
 .btn:hover{opacity:0.85;}
 .divider{border:none;border-top:1px solid var(--border);}
 .err{color:#ef4444;font-size:0.78rem;display:none;}
 .api-badge{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:0.8rem;color:#2563eb;display:flex;align-items:center;gap:8px;}
 .api-badge span{font-weight:700;}
 .save-note{font-size:0.75rem;color:var(--muted);text-align:center;}
+/* 保存ステータスバッジ */
+.save-status{font-size:0.75rem;text-align:center;padding:6px 12px;border-radius:6px;display:none;}
+.save-status.saved{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;display:block;}
+.save-status.cleared{background:#fff5f5;color:#dc2626;border:1px solid #fecaca;display:block;}
+.profile-save-row{display:flex;gap:8px;}
+.profile-save-row .btn{flex:1;}
 .loading{display:none;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:0.82rem;padding:20px 0;}
 .loading.show{display:flex;}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:blink 1.2s infinite;}
@@ -67,144 +75,153 @@ textarea::placeholder,input::placeholder{color:var(--muted);font-size:0.8rem;}
 <body>
 <div class="container">
 
-<div class="steps">
-  <div class="step"><div class="step-circle active" id="s1">1</div><div class="step-text active" id="st1">APIキー</div></div>
-  <div class="step-line" id="line1"></div>
-  <div class="step"><div class="step-circle" id="s2">2</div><div class="step-text" id="st2">プロフィール</div></div>
-  <div class="step-line" id="line2"></div>
-  <div class="step"><div class="step-circle" id="s3">3</div><div class="step-text" id="st3">案件入力</div></div>
-  <div class="step-line" id="line3"></div>
-  <div class="step"><div class="step-circle" id="s4">4</div><div class="step-text" id="st4">査定結果</div></div>
-</div>
-
-<!-- ページ1 -->
-<div class="page show" id="page1">
-  <div class="card">
-    <div class="card-title">APIキーを入力</div>
-    <div class="card-desc">ご利用のAIサービスのAPIキーを入力してください。<br>キーはこのページ内のみで使用し、外部には送信されません。</div>
-    <div class="field">
-      <label>AIサービス APIキー</label>
-      <input type="password" id="apiKey" placeholder="お使いのAIサービスのAPIキーを貼り付け">
-    </div>
-    <p class="save-note">※ 入力したキーは自動で保存されます</p>
-    <p class="err" id="err1">※ APIキーを入力してください</p>
-    <button class="btn btn-primary" id="btn1">次へ →</button>
+  <div class="steps">
+    <div class="step"><div class="step-circle active" id="s1">1</div><div class="step-text active" id="st1">APIキー</div></div>
+    <div class="step-line" id="line1"></div>
+    <div class="step"><div class="step-circle" id="s2">2</div><div class="step-text" id="st2">プロフィール</div></div>
+    <div class="step-line" id="line2"></div>
+    <div class="step"><div class="step-circle" id="s3">3</div><div class="step-text" id="st3">案件入力</div></div>
+    <div class="step-line" id="line3"></div>
+    <div class="step"><div class="step-circle" id="s4">4</div><div class="step-text" id="st4">査定結果</div></div>
   </div>
-</div>
 
-<!-- ページ2 -->
-<div class="page" id="page2">
-  <div class="card">
-    <div class="card-title">あなたのプロフィール</div>
-    <div class="card-desc">職歴・スキルを入力すると<br>あなたに合った査定ができます。</div>
-    <div class="field">
-      <label>過去の職歴・経験 *</label>
-      <textarea id="p1" rows="3" placeholder="例：事務職5年、接客業3年、データ入力経験あり など"></textarea>
-    </div>
-    <div class="field">
-      <label>得意なスキル</label>
-      <textarea id="p2" rows="2" placeholder="例：Excel、Word、文章作成、データ入力、接客 など"></textarea>
-    </div>
-    <div class="field">
-      <label>苦手・避けたいこと</label>
-      <input type="text" id="p3" placeholder="例：電話対応が苦手、長時間の集中作業が難しい など">
-    </div>
-    <div class="field">
-      <label>希望する働き方</label>
-      <input type="text" id="p4" placeholder="例：週10時間以内、時給1,000円以上、フルリモート など">
-    </div>
-    <div class="field">
-      <label>生活上の制約・事情</label>
-      <textarea id="p5" rows="2" placeholder="例：週3日は通院のため午前中不在・介護があるため急な対応が難しい など、できるだけ具体的に"></textarea>
-    </div>
-    <p class="err" id="err2">※ 職歴・経験を入力してください</p>
-    <button class="btn btn-primary" id="btn2">次へ →</button>
-    <hr class="divider">
-    <button class="btn btn-ghost" id="btn2back">← 戻る（APIキー）</button>
-  </div>
-</div>
-
-<!-- ページ3 -->
-<div class="page" id="page3">
-  <div class="card">
-    <div class="card-title">案件情報を入力</div>
-    <div class="api-badge">🔑 <span>APIキー・プロフィール設定済み</span></div>
-    <div class="field">
-      <label>タイトル</label>
-      <input type="text" id="f0" placeholder="案件タイトルを入力">
-    </div>
-    <div class="row2">
+  <!-- ページ1：APIキー -->
+  <div class="page show" id="page1">
+    <div class="card">
+      <div class="card-title">APIキーを入力</div>
+      <div class="card-desc">ご利用のAIサービスのAPIキーを入力してください。<br>キーはこのページ内のみで使用し、外部には送信されません。</div>
       <div class="field">
-        <label>契約形態</label>
-        <input type="text" id="f2" placeholder="例：時間単価・固定報酬">
+        <label>AIサービス APIキー</label>
+        <input type="password" id="apiKey" placeholder="お使いのAIサービスのAPIキーを貼り付け">
+      </div>
+      <p class="save-note">※ 入力したキーは自動で保存されます</p>
+      <p class="err" id="err1">※ APIキーを入力してください</p>
+      <button class="btn btn-primary" id="btn1">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ページ2：プロフィール -->
+  <div class="page" id="page2">
+    <div class="card">
+      <div class="card-title">あなたのプロフィール</div>
+      <div class="card-desc">職歴・スキルを入力すると<br>あなたに合った査定ができます。</div>
+
+      <div class="field">
+        <label>過去の職歴・経験 *</label>
+        <textarea id="p1" rows="3" placeholder="例：事務職5年、接客業3年、データ入力経験あり など"></textarea>
       </div>
       <div class="field">
-        <label>期間</label>
-        <input type="text" id="f5" placeholder="例：6ヶ月以上">
-      </div>
-    </div>
-    <div class="field">
-      <label>仕事の詳細 *</label>
-      <textarea id="f1" rows="4" placeholder="仕事内容・詳細を貼り付け"></textarea>
-    </div>
-    <div class="field">
-      <label>応募条件</label>
-      <textarea id="f9" rows="3" placeholder="例：アウトバウンド架電経験者・PC基本操作ができる方 など"></textarea>
-    </div>
-    <div class="field">
-      <label>勤務条件</label>
-      <textarea id="f8" rows="2" placeholder="例：平日9:00〜17:00・1日3時間から可・フルリモート など"></textarea>
-    </div>
-    <div class="row2">
-      <div class="field">
-        <label>報酬</label>
-        <input type="text" id="f3" placeholder="例：時給2,000円">
+        <label>得意なスキル</label>
+        <textarea id="p2" rows="2" placeholder="例：Excel、Word、文章作成、データ入力、接客 など"></textarea>
       </div>
       <div class="field">
-        <label>稼働時間/週</label>
-        <input type="text" id="f4" placeholder="例：15時間/週">
+        <label>苦手・避けたいこと</label>
+        <input type="text" id="p3" placeholder="例：電話対応が苦手、長時間の集中作業が難しい など">
       </div>
-    </div>
-    <div class="field">
-      <label>必要なスキル</label>
-      <input type="text" id="f6" placeholder="例：テレアポ、Excel、ライティング など">
-    </div>
-    <div class="field">
-      <label>クライアント評価</label>
-      <input type="text" id="f7" placeholder="例：★4.8 / レビュー32件">
-    </div>
-    <p class="err" id="err3"></p>
-    <div class="loading" id="loading">
-      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-      <span>AI査定中...</span>
-    </div>
-    <button class="btn btn-primary" id="btnAssess">査定する</button>
-    <button class="btn btn-ghost" id="btnClear">一斉削除</button>
-    <hr class="divider">
-    <button class="btn btn-ghost" id="btn3back">← 戻る（プロフィール）</button>
-  </div>
-</div>
+      <div class="field">
+        <label>希望する働き方</label>
+        <input type="text" id="p4" placeholder="例：週10時間以内、時給1,000円以上、フルリモート など">
+      </div>
+      <div class="field">
+        <label>生活上の制約・事情</label>
+        <textarea id="p5" rows="2" placeholder="例：週3日は通院のため午前中不在・介護があるため急な対応が難しい など、できるだけ具体的に"></textarea>
+      </div>
 
-<!-- ページ4 -->
-<div class="page" id="page4">
-  <div class="card">
-    <div class="card-title">査定結果</div>
-    <div class="summary" id="summary"></div>
-    <hr class="divider">
-    <div class="rank-section">
-      <div class="rank-circle" id="rankCircle"></div>
-      <div class="rank-label" id="rankLabel"></div>
+      <!-- 保存ボタンエリア -->
+      <div class="profile-save-row">
+        <button class="btn btn-save" id="btnSaveProfile">💾 プロフィールを保存</button>
+        <button class="btn btn-clear-profile" id="btnClearProfile">🗑 保存データを消す</button>
+      </div>
+      <div class="save-status" id="profileSaveStatus"></div>
+
+      <p class="err" id="err2">※ 職歴・経験を入力してください</p>
+      <button class="btn btn-primary" id="btn2">次へ →</button>
+      <hr class="divider">
+      <button class="btn btn-ghost" id="btn2back">← 戻る（APIキー）</button>
     </div>
-    <hr class="divider">
-    <div class="reason-box">
-      <div class="reason-title">理由・ポイント</div>
-      <div class="reason-text" id="reasonText"></div>
-    </div>
-    <button class="btn btn-primary" id="btnAnother">別の案件を査定する →</button>
-    <hr class="divider">
-    <button class="btn btn-ghost" id="btn4back">← 戻る（案件入力）</button>
   </div>
-</div>
+
+  <!-- ページ3：案件入力 -->
+  <div class="page" id="page3">
+    <div class="card">
+      <div class="card-title">案件情報を入力</div>
+      <div class="api-badge">🔑 <span>APIキー・プロフィール設定済み</span></div>
+      <div class="field">
+        <label>タイトル</label>
+        <input type="text" id="f0" placeholder="案件タイトルを入力">
+      </div>
+      <div class="field">
+        <label>仕事の詳細 *</label>
+        <textarea id="f1" rows="4" placeholder="仕事内容・詳細を貼り付け"></textarea>
+      </div>
+      <div class="field">
+        <label>応募条件</label>
+        <textarea id="f9" rows="3" placeholder="例：アウトバウンド架電経験者・PC基本操作ができる方 など"></textarea>
+      </div>
+      <div class="field">
+        <label>勤務条件</label>
+        <textarea id="f8" rows="2" placeholder="例：平日9:00〜17:00・1日3時間から可・フルリモート など"></textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>契約形態</label>
+          <input type="text" id="f2" placeholder="例：時間単価・固定報酬">
+        </div>
+        <div class="field">
+          <label>期間</label>
+          <input type="text" id="f5" placeholder="例：6ヶ月以上">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>報酬</label>
+          <input type="text" id="f3" placeholder="例：時給2,000円">
+        </div>
+        <div class="field">
+          <label>稼働時間/週</label>
+          <input type="text" id="f4" placeholder="例：15時間/週">
+        </div>
+      </div>
+      <div class="field">
+        <label>必要なスキル</label>
+        <input type="text" id="f6" placeholder="例：テレアポ、Excel、ライティング など">
+      </div>
+      <div class="field">
+        <label>クライアント評価</label>
+        <input type="text" id="f7" placeholder="例：★4.8 / レビュー32件">
+      </div>
+      <p class="err" id="err3"></p>
+      <div class="loading" id="loading">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <span>AI査定中...</span>
+      </div>
+      <button class="btn btn-primary" id="btnAssess">査定する</button>
+      <button class="btn btn-ghost" id="btnClear">一斉削除</button>
+      <hr class="divider">
+      <button class="btn btn-ghost" id="btn3back">← 戻る（プロフィール）</button>
+    </div>
+  </div>
+
+  <!-- ページ4：査定結果 -->
+  <div class="page" id="page4">
+    <div class="card">
+      <div class="card-title">査定結果</div>
+      <div class="summary" id="summary"></div>
+      <hr class="divider">
+      <div class="rank-section">
+        <div class="rank-circle" id="rankCircle"></div>
+        <div class="rank-label" id="rankLabel"></div>
+      </div>
+      <hr class="divider">
+      <div class="reason-box">
+        <div class="reason-title">理由・ポイント</div>
+        <div class="reason-text" id="reasonText"></div>
+      </div>
+      <button class="btn btn-primary" id="btnAnother">別の案件を査定する →</button>
+      <hr class="divider">
+      <button class="btn btn-ghost" id="btn4back">← 戻る（案件入力）</button>
+    </div>
+  </div>
 
 </div>
 <script>
@@ -216,6 +233,7 @@ var RD = {
   5:{label:'無理',rc:'r5',lc:'l5'}
 };
 
+// ステップ表示
 function setStep(n) {
   for (var i=1;i<=4;i++) {
     var c=document.getElementById('s'+i), t=document.getElementById('st'+i);
@@ -236,15 +254,79 @@ function goTo(n) {
   window.scrollTo(0,0);
 }
 
-// APIキー保存・復元
+// ===== localStorage 保存・復元 =====
+var PROFILE_KEYS = ['p1','p2','p3','p4','p5'];
+
+function saveProfile() {
+  try {
+    var data = {};
+    PROFILE_KEYS.forEach(function(id) {
+      data[id] = document.getElementById(id).value;
+    });
+    localStorage.setItem('profile', JSON.stringify(data));
+    showSaveStatus('saved', '✅ 保存しました！次回から自動で読み込まれます');
+  } catch(e) {
+    showSaveStatus('saved', '保存に失敗しました');
+  }
+}
+
+function loadProfile() {
+  try {
+    var raw = localStorage.getItem('profile');
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    var hasData = false;
+    PROFILE_KEYS.forEach(function(id) {
+      if (data[id]) {
+        document.getElementById(id).value = data[id];
+        hasData = true;
+      }
+    });
+    return hasData;
+  } catch(e) { return false; }
+}
+
+function clearProfile() {
+  try {
+    localStorage.removeItem('profile');
+    PROFILE_KEYS.forEach(function(id) {
+      document.getElementById(id).value = '';
+    });
+    showSaveStatus('cleared', '🗑 保存データを削除しました');
+  } catch(e) {}
+}
+
+function showSaveStatus(type, msg) {
+  var el = document.getElementById('profileSaveStatus');
+  el.className = 'save-status ' + type;
+  el.textContent = msg;
+  setTimeout(function() {
+    el.className = 'save-status';
+    el.textContent = '';
+  }, 3000);
+}
+
+// ===== 起動時処理 =====
 window.onload = function() {
+  // APIキー復元
   try {
     var k = localStorage.getItem('ak');
     if (k) document.getElementById('apiKey').value = k;
   } catch(e) {}
+
+  // プロフィール復元
+  var loaded = loadProfile();
+  if (loaded) {
+    // 保存データがあれば静かに読み込んでおく（ステータス表示なし）
+    document.getElementById('profileSaveStatus').className = 'save-status saved';
+    document.getElementById('profileSaveStatus').textContent = '📂 前回の保存データを読み込みました';
+    setTimeout(function() {
+      document.getElementById('profileSaveStatus').className = 'save-status';
+    }, 3000);
+  }
 };
 
-// ボタンのイベント設定
+// ===== ボタンイベント =====
 document.getElementById('btn1').addEventListener('click', function() {
   var k = document.getElementById('apiKey').value.trim();
   var e = document.getElementById('err1');
@@ -260,6 +342,13 @@ document.getElementById('btn2').addEventListener('click', function() {
   if (!p) { e.style.display='block'; return; }
   e.style.display='none';
   goTo(3);
+});
+
+document.getElementById('btnSaveProfile').addEventListener('click', saveProfile);
+document.getElementById('btnClearProfile').addEventListener('click', function() {
+  if (confirm('保存したプロフィールデータを削除しますか？')) {
+    clearProfile();
+  }
 });
 
 document.getElementById('btn2back').addEventListener('click', function() { goTo(1); });
@@ -298,6 +387,7 @@ document.getElementById('btnAssess').addEventListener('click', async function() 
   var p5=document.getElementById('p5').value.trim();
 
   document.getElementById('loading').classList.add('show');
+  document.getElementById('btnAssess').disabled = true;
 
   var prompt = 'あなたはフリーランス案件を評価する専門家です。以下のユーザープロフィールと案件情報をもとに査定してください。\n\n'
     + '【ユーザープロフィール】\n'
@@ -319,7 +409,7 @@ document.getElementById('btnAssess').addEventListener('click', async function() 
     + 'クライアント評価：' + (f7||'未記載') + '\n\n'
     + '生活上の制約は最優先で考慮してください。稼働できない場合は必ず5にしてください。\n'
     + '1=簡単、2=可能、3=普通、4=難しい、5=無理\n'
-    + '必ずJSON形式のみで回答してください：{"rank":5,"reason":"理由を200字以内で"}';
+    + '必ずJSON形式のみで回答してください：{"rank":3,"reason":"理由を200字以内で"}';
 
   try {
     var res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -366,17 +456,18 @@ document.getElementById('btnAssess').addEventListener('click', async function() 
     var circle = document.getElementById('rankCircle');
     circle.className = 'rank-circle '+rd.rc;
     circle.textContent = rank;
-
     var lbl = document.getElementById('rankLabel');
     lbl.className = 'rank-label '+rd.lc;
     lbl.textContent = rd.label;
-
     document.getElementById('reasonText').textContent = reason;
+
     document.getElementById('loading').classList.remove('show');
+    document.getElementById('btnAssess').disabled = false;
     goTo(4);
 
   } catch(err) {
     document.getElementById('loading').classList.remove('show');
+    document.getElementById('btnAssess').disabled = false;
     e3.style.display='block';
     e3.textContent = 'エラー：'+(err.message||'もう一度お試しください');
   }
