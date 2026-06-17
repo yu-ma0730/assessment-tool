@@ -448,14 +448,41 @@ window.onload = function() {
   }
 };
 
-// ===== 画像→base64変換 =====
+// ===== 画像→base64変換（リサイズ付き）=====
 function fileToBase64(file) {
   return new Promise(function(resolve, reject) {
     var reader = new FileReader();
     reader.onload = function(e) {
-      var result = e.target.result;
-      // "data:image/jpeg;base64,XXXX" → "XXXX" だけ取り出す
-      resolve(result.split(',')[1]);
+      var img = new Image();
+      img.onload = function() {
+        var MAX = 4000; // 安全のため4000px以内に収める
+        var w = img.width;
+        var h = img.height;
+
+        // リサイズが必要か判定
+        if (w <= MAX && h <= MAX) {
+          // そのままbase64を返す
+          resolve(e.target.result.split(',')[1]);
+          return;
+        }
+
+        // 縦横比を維持してリサイズ
+        var scale = Math.min(MAX / w, MAX / h);
+        var newW = Math.floor(w * scale);
+        var newH = Math.floor(h * scale);
+
+        var canvas = document.createElement('canvas');
+        canvas.width = newW;
+        canvas.height = newH;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, newW, newH);
+
+        // canvasからbase64を取得（jpeg品質0.92）
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
     };
     reader.onerror = reject;
     reader.readAsDataURL(file);
@@ -467,19 +494,28 @@ var currentImageBase64 = null;
 var currentImageType = null;
 
 async function extractFromImage(file) {
-  var apiKey = document.getElementById('apiKey').value.trim();
+  // APIキーからASCII以外の文字を除去してサニタイズ
+  var rawKey = document.getElementById('apiKey').value.trim();
+  var apiKey = rawKey.replace(/[^ -~]/g, '');
   if (!apiKey) {
     alert('先にAPIキーを入力してください（ページ1）');
     return;
   }
+  if (apiKey !== rawKey) {
+    alert('APIキーに不正な文字が含まれていたため除去しました。\nキーを確認してください。');
+  }
 
   document.getElementById('extractLoading').classList.add('show');
   document.getElementById('extractSuccess').classList.remove('show');
+  // 読み取り中は査定ボタンを無効化
+  document.getElementById('btnAssess').disabled = true;
+  document.getElementById('btnAssess').textContent = '⏳ 画像読み取り中...';
 
   try {
     var base64 = await fileToBase64(file);
     currentImageBase64 = base64;
-    currentImageType = file.type || 'image/jpeg';
+    // リサイズ後はcanvasがjpegで出力するので常にimage/jpeg
+    currentImageType = 'image/jpeg';
 
     var extractPrompt = 'この画像はCrowdWorksなどのフリーランス案件ページのスクリーンショットです。\n'
       + '画像から以下の項目を読み取り、JSON形式のみで返してください。\n'
@@ -511,7 +547,7 @@ async function extractFromImage(file) {
       },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
-        max_tokens: 1024,
+        max_tokens: 2048,
         messages: [{
           role: 'user',
           content: [
@@ -533,11 +569,24 @@ async function extractFromImage(file) {
     });
 
     var data = await res.json();
-    if (data.error) throw new Error(data.error.message || 'APIエラー');
+    if (data.error) throw new Error('API: ' + (data.error.message || JSON.stringify(data.error)));
+    if (!data.content || !data.content[0]) throw new Error('レスポンスが空です: ' + JSON.stringify(data));
 
     var text = data.content[0].text || '{}';
     var clean = text.replace(/```json|```/g, '').trim();
-    var parsed = JSON.parse(clean);
+    var parsed;
+    try {
+      parsed = JSON.parse(clean);
+    } catch(parseErr) {
+      // JSONが途中で切れている場合、正規表現で各フィールドを個別に抽出
+      parsed = {};
+      var fields = ['title','detail','conditions','workStyle','contractType','period','reward','hours','skills','clientRating'];
+      fields.forEach(function(key) {
+        var rx = new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"');
+        var m = clean.match(rx);
+        if (m) parsed[key] = m[1];
+      });
+    }
 
     // フィールドに流し込む
     if (parsed.title)        document.getElementById('f0').value = parsed.title;
@@ -585,9 +634,21 @@ async function extractFromImage(file) {
     }
     successEl.classList.add('show');
 
+    // 読み取り完了後に査定ボタンを有効化
+    document.getElementById('btnAssess').disabled = false;
+    document.getElementById('btnAssess').textContent = '査定する';
+
   } catch(err) {
     document.getElementById('extractLoading').classList.remove('show');
-    alert('画像の読み取りに失敗しました：' + (err.message || 'もう一度お試しください'));
+    document.getElementById('btnAssess').disabled = false;
+    document.getElementById('btnAssess').textContent = '査定する';
+    // エラーを画面に表示
+    var successEl = document.getElementById('extractSuccess');
+    successEl.style.background = '#fff5f5';
+    successEl.style.borderColor = '#fecaca';
+    successEl.style.color = '#dc2626';
+    successEl.textContent = '❌ エラー：' + (err.message || '不明なエラー');
+    successEl.classList.add('show');
   }
 }
 
@@ -655,8 +716,9 @@ imageRemoveBtn.addEventListener('click', function(e) {
 document.getElementById('btnExtract').addEventListener('click', function() {
   var apiKey = document.getElementById('apiKey').value.trim();
   alert('デバッグ情報\n' +
-    'pendingFile: ' + (pendingFile ? pendingFile.name : 'なし') + '\n' +
-    'APIキー: ' + (apiKey ? '設定済み(' + apiKey.slice(0,8) + '...)' : '未設定'));
+    'pendingFile: ' + (pendingFile ? pendingFile.name + ' (' + pendingFile.size + 'bytes)' : 'なし') + '\n' +
+    'APIキー: ' + (apiKey ? '設定済み(' + apiKey.slice(0,8) + '...)' : '未設定') + '\n' +
+    'ファイルtype: ' + (pendingFile ? pendingFile.type : '-'));
   if (!pendingFile) {
     alert('画像が選択されていません');
     return;
@@ -748,6 +810,9 @@ document.getElementById('btnAssess').addEventListener('click', async function() 
   var p3=document.getElementById('p3').value.trim();
   var p4=document.getElementById('p4').value.trim();
   var p5=document.getElementById('p5').value.trim();
+
+  // APIキーをサニタイズ
+  apiKey = apiKey.replace(/[^ -~]/g, '');
 
   document.getElementById('loading').classList.add('show');
   document.getElementById('btnAssess').disabled = true;
